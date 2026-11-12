@@ -40,7 +40,7 @@ export default function BookingClient({ salon, aborted, initialDay, initialServi
   const busy = busyState?.key === busyKey ? busyState.list : null;
   const [startIso, setStartIso] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "", note: "" });
-  const [vehicle, setVehicle] = useState<{ plate: string; cls: VehicleClass; info: string }>({ plate: "", cls: "pkw", info: "" });
+  const [vehicle, setVehicle] = useState<{ plate: string; cls: VehicleClass; info: string; tire: string }>({ plate: "", cls: "pkw", info: "", tire: "" });
   const extra = salon.class_extra[vehicle.cls] ?? { min: 0, cents: 0 };
   const [error, setError] = useState<string | null>(aborted ? "Die Anzahlung wurde abgebrochen, der Termin ist nicht gebucht. Sie können eine neue Zeit wählen." : null);
   const [done, setDone] = useState<Booked | null>(null);
@@ -135,6 +135,7 @@ export default function BookingClient({ salon, aborted, initialDay, initialServi
         plate: normalizePlate(vehicle.plate),
         vehicleClass: vehicle.cls,
         vehicleInfo: vehicle.info,
+        tireSize: vehicle.tire,
         website: trap,
         acceptedTerms: terms,
         elapsedMs: Date.now() - openedAt,
@@ -144,7 +145,7 @@ export default function BookingClient({ salon, aborted, initialDay, initialServi
       } else if (res.ok) {
         setDone(res.booking);
         setForm({ name: "", phone: "", email: "", note: "" });
-        setVehicle((v) => ({ ...v, plate: "", info: "" }));
+        setVehicle((v) => ({ ...v, plate: "", info: "", tire: "" }));
       } else {
         setError(res.message);
         if (res.code === "slot_taken") {
@@ -419,6 +420,7 @@ export default function BookingClient({ salon, aborted, initialDay, initialServi
                   <Field id="name" label="Name" autoComplete="name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
                   <Field id="plate" label="Kennzeichen" autoComplete="off" value={vehicle.plate} onChange={(v) => setVehicle({ ...vehicle, plate: v.toUpperCase() })} />
                   <Field id="vehicle" label="Fahrzeug, z. B. VW Golf 7 (optional)" autoComplete="off" value={vehicle.info} onChange={(v) => setVehicle({ ...vehicle, info: v })} />
+                  <Field id="tire" label="Reifengröße, z. B. 205/55 R16 (optional)" autoComplete="off" value={vehicle.tire} onChange={(v) => setVehicle({ ...vehicle, tire: v.toUpperCase() })} />
                   <Field id="phone" label="Telefon" type="tel" autoComplete="tel" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
                   <Field id="email" label={deposit ? "E-Mail (für Bestätigung und Beleg)" : "E-Mail (für Bestätigung, optional)"} type="email" autoComplete="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
                   <div className="grid gap-1.5">

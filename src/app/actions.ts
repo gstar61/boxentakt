@@ -24,6 +24,7 @@ export type BookInput = {
   plate: string;
   vehicleClass: string;
   vehicleInfo?: string;
+  tireSize?: string;
   /** honeypot, must stay empty */
   website?: string;
   /** consent to the cancellation terms, required when a deposit is due */
@@ -115,6 +116,7 @@ export async function bookAction(
     p_plate: String(input.plate ?? "").slice(0, 20),
     p_class: String(input.vehicleClass ?? "pkw").slice(0, 20),
     p_vehicle: String(input.vehicleInfo ?? "").slice(0, 120),
+    p_tire: String(input.tireSize ?? "").slice(0, 30),
   });
   if (error) {
     const code = Object.keys(MESSAGES).find((k) => error.message.includes(k)) ?? "error";

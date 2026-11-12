@@ -132,6 +132,7 @@ export function AppointmentDrawer(props: {
           </div>
         )}
         {a.vehicle_info && <Row k="Fahrzeug" v={a.vehicle_info} />}
+        {a.tire_size && <Row k="Reifen" v={a.tire_size} />}
         {a.vehicle_class !== "pkw" && <Row k="Klasse" v={a.vehicle_class === "suv" ? "SUV / Geländewagen" : "Transporter / Bus"} />}
         <Row k="Leistung" v={a.service_name} />
         <Row k="Bei" v={props.staff.find((s) => s.id === a.staff_id)?.name ?? ""} />

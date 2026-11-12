@@ -28,7 +28,7 @@ export async function exportSalonData(salon: { id: string; slug: string }) {
   const sb = browserClient();
   const { data: auth } = await sb.auth.getUser();
   const u = auth.user;
-  const [salons, billing, staff, services, hours, staffPrices, customers, appointments, absences, specialDays, vouchers, redemptions, waitlist, team, push, feedback] =
+  const [salons, billing, staff, services, hours, staffPrices, customers, appointments, vehicles, absences, specialDays, vouchers, redemptions, waitlist, team, push, feedback] =
     await Promise.all([
       rows("salons", "id", salon.id),
       rows("salon_billing", "salon_id", salon.id),
@@ -38,6 +38,7 @@ export async function exportSalonData(salon: { id: string; slug: string }) {
       rows("staff_prices", "salon_id", salon.id),
       rows("customers", "salon_id", salon.id),
       rows("appointments", "salon_id", salon.id),
+      rows("customer_vehicles", "salon_id", salon.id),
       rows("absences", "salon_id", salon.id),
       rows("special_days", "salon_id", salon.id),
       rows("vouchers", "salon_id", salon.id),
@@ -72,6 +73,7 @@ export async function exportSalonData(salon: { id: string; slug: string }) {
     sondertage: specialDays,
     kunden: customers,
     termine: appointments,
+    fahrzeuge: vehicles,
     warteliste: waitlist,
     gutscheine: vouchers,
     gutschein_einloesungen: redemptions,
@@ -83,9 +85,10 @@ export async function exportSalonData(salon: { id: string; slug: string }) {
 /** Everything the salon stores about one customer, to answer her access request (the salon is the controller). */
 export async function exportCustomerData(salon: { id: string; slug: string; name: string }, customer: { id: string; email: string | null; phone: string | null }) {
   const sb = browserClient();
-  const [cust, appointments, waitlist, vouchers] = await Promise.all([
+  const [cust, appointments, vehicles, waitlist, vouchers] = await Promise.all([
     rows("customers", "id", customer.id),
     rows("appointments", "customer_id", customer.id),
+    rows("customer_vehicles", "customer_id", customer.id),
     customer.email
       ? sb.from("waitlist").select("*").eq("salon_id", salon.id).ilike("email", customer.email).then(({ data }: { data: unknown[] | null }) => data ?? [])
       : [],
@@ -106,6 +109,7 @@ export async function exportCustomerData(salon: { id: string; slug: string; name
     },
     kunde: { ...c, unsubscribe_token: undefined },
     termine: appointments.map((a: Record<string, unknown>) => ({ ...a, cancel_token: undefined })),
+    fahrzeuge: vehicles,
     warteliste: waitlist,
     gutscheine: (vouchers as Record<string, unknown>[]).map((v) => ({ ...v, token: undefined, stripe_session_id: undefined })),
   });

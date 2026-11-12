@@ -177,4 +177,25 @@ begin
   perform set_config('role', 'postgres', true);
 end $$;
 
+-- 11) Reifengröße und Fahrzeug in der Kundenkartei
+do $$
+declare r jsonb;
+begin
+  perform set_config('role', 'anon', true);
+  r := public.book_services('test-werk', array[current_setting('t.hu')::uuid], null, current_setting('t.mon')::timestamptz + interval '1 day 5 hours',
+                            'Nina Test', '0171 4000001', null, null, 'ma-nt 7', 'suv', 'BMW X3', '225/55 r17');
+  perform set_config('role', 'postgres', true);
+  assert (select tire_size from public.appointments where id = (r ->> 'id')::uuid) = '225/55 R17', 'Reifengröße im Termin';
+  assert (select count(*) from public.customer_vehicles v join public.customers c on c.id = v.customer_id
+          where c.phone = '0171 4000001' and v.license_plate = 'MA-NT 7' and v.vehicle_class = 'suv'
+            and v.vehicle_info = 'BMW X3' and v.tire_size = '225/55 R17') = 1, 'Fahrzeug in der Kundenkartei';
+  -- zweiter Termin ohne Angaben überschreibt Modell und Reifen nicht
+  perform set_config('role', 'anon', true);
+  perform public.book_services('test-werk', array[current_setting('t.hu')::uuid], null, current_setting('t.mon')::timestamptz + interval '8 days',
+                               'Nina Test', '0171 4000001', null, null, 'MA-NT 7', 'suv', null);
+  perform set_config('role', 'postgres', true);
+  assert (select tire_size from public.customer_vehicles where license_plate = 'MA-NT 7') = '225/55 R17', 'Reifen bleibt';
+  assert (select count(*) from public.customer_vehicles where license_plate = 'MA-NT 7') = 1, 'kein doppeltes Fahrzeug';
+end $$;
+
 select 'booking.sql: alle Prüfungen bestanden' as ergebnis;

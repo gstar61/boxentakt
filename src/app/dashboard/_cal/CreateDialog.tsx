@@ -31,6 +31,8 @@ export function CreateDialog(props: {
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [plate, setPlate] = useState("");
+  const [tire, setTire] = useState("");
+  const [cls, setCls] = useState<"pkw" | "suv" | "transporter">("pkw");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const service = props.services.find((s) => s.id === serviceId);
@@ -52,6 +54,24 @@ export function CreateDialog(props: {
       clearTimeout(t);
     };
   }, [q, customer, props.salonId]);
+
+  // bekannter Kunde: letztes Fahrzeug aus der Kundenkartei vorschlagen
+  async function pickCustomer(f: Found) {
+    setCustomer(f);
+    setFound([]);
+    const { data } = await browserClient()
+      .from("customer_vehicles")
+      .select("license_plate,vehicle_class,tire_size")
+      .eq("customer_id", f.id)
+      .order("last_seen_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const v = data as { license_plate: string; vehicle_class: "pkw" | "suv" | "transporter"; tire_size: string | null } | null;
+    if (!v) return;
+    setPlate((p) => p || v.license_plate);
+    setTire((t) => t || (v.tire_size ?? ""));
+    setCls(v.vehicle_class);
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -90,6 +110,8 @@ export function CreateDialog(props: {
       source: "salon",
       note: note.trim() || null,
       license_plate: plate.trim().toUpperCase().slice(0, 12) || null,
+      tire_size: tire.trim().toUpperCase().slice(0, 30) || null,
+      vehicle_class: cls,
     });
     setBusy(false);
     if (error) {
@@ -118,7 +140,7 @@ export function CreateDialog(props: {
                 <ul className="absolute inset-x-0 top-full z-10 mt-1 grid overflow-hidden rounded-xl border border-line-2 bg-card shadow-2xl">
                   {found.map((f) => (
                     <li key={f.id}>
-                      <button type="button" className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-fg/5" onClick={() => { setCustomer(f); setFound([]); }}>
+                      <button type="button" className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-fg/5" onClick={() => pickCustomer(f)}>
                         <span>{f.name}</span>
                         <span className="font-mono text-xs text-muted">{f.phone}</span>
                       </button>
@@ -139,7 +161,10 @@ export function CreateDialog(props: {
         {service && (
           <SlotPicker id="c-time" salonId={props.salonId} tz={props.tz} step={props.step} date={date} staffId={staffId} durationMin={service.duration_min} resourceKinds={service.resource_kinds} value={min} onChange={setMin} />
         )}
-        <TextField id="c-plate" label="Kennzeichen (optional)" value={plate} onChange={setPlate} />
+        <div className="grid grid-cols-2 gap-3">
+          <TextField id="c-plate" label="Kennzeichen (optional)" value={plate} onChange={setPlate} />
+          <TextField id="c-tire" label="Reifengröße (optional)" value={tire} onChange={setTire} />
+        </div>
         <TextField id="c-note" label="Hinweis (optional)" value={note} onChange={setNote} />
         {err && <p role="alert" className="text-sm text-danger">{err}</p>}
         <div className="flex gap-2">

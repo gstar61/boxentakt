@@ -27,6 +27,8 @@ type Stats = {
   revenue_cents: number;
 };
 type History = { id: string; service_name: string; price_cents: number; status: string; start: Date };
+type Vehicle = { id: string; license_plate: string; vehicle_class: "pkw" | "suv" | "transporter"; vehicle_info: string | null; tire_size: string | null; last_seen_at: string };
+const CLASS_SHORT = { pkw: "Pkw", suv: "SUV", transporter: "Transporter" } as const;
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   gebucht: { label: "Gebucht", cls: "text-accent" },
@@ -186,6 +188,7 @@ function CustomerDrawer(props: { customer: Customer; stats?: Stats; tz: string; 
   const { salon } = useSalon();
   const [form, setForm] = useState({ name: c.name, phone: c.phone ?? "", email: c.email ?? "", note: c.note ?? "" });
   const [history, setHistory] = useState<History[] | null>(null);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -200,6 +203,12 @@ function CustomerDrawer(props: { customer: Customer; stats?: Stats; tz: string; 
         const list = ((data ?? []) as (Omit<History, "start"> & { during: string })[]).map((h) => ({ ...h, start: parseRange(h.during)[0] }));
         setHistory(list.sort((a, b) => b.start.getTime() - a.start.getTime()));
       });
+    browserClient()
+      .from("customer_vehicles")
+      .select("id,license_plate,vehicle_class,vehicle_info,tire_size,last_seen_at")
+      .eq("customer_id", c.id)
+      .order("last_seen_at", { ascending: false })
+      .then(({ data }: { data: unknown }) => setVehicles((data ?? []) as Vehicle[]));
   }, [c.id]);
 
   async function save() {
@@ -270,6 +279,21 @@ function CustomerDrawer(props: { customer: Customer; stats?: Stats; tz: string; 
         </div>
         {confirmDelete && <p className="text-xs text-muted">Löscht den Kunden mit allen Terminen (z. B. auf Wunsch nach DSGVO).</p>}
       </div>
+
+      {vehicles.length > 0 && (
+        <div className="grid gap-2">
+          <span className="label">Fahrzeuge</span>
+          <ul className="grid gap-1.5">
+            {vehicles.map((v) => (
+              <li key={v.id} className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 rounded-xl border border-line bg-card-2 px-3 py-2.5 text-sm">
+                <span className="font-mono font-semibold">{v.license_plate}</span>
+                <span className="truncate text-muted">{[v.vehicle_info, CLASS_SHORT[v.vehicle_class]].filter(Boolean).join(" · ")}</span>
+                <span className="col-span-2 text-xs text-muted">{v.tire_size ? `Reifen ${v.tire_size}` : "Reifengröße unbekannt"}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid gap-2">
         <span className="label">Termine</span>
