@@ -13,6 +13,7 @@ const staff = [
 const services = [
   ["Räderwechsel (Sommer/Winter)", 45, 4900], ["Räderwechsel mit Einlagerung", 45, 5900], ["Ölwechsel inkl. Filter", 60, 8900],
   ["Inspektion", 120, 14900], ["HU/AU", 60, 12900], ["Achsvermessung", 60, 8900],
+  ["Reifenreparatur", 30, 2900], ["Batterie prüfen und tauschen (zzgl. Batterie)", 30, 2900], ["Klimaservice", 60, 8900],
 ].map(([name, duration_min, price_cents], i) => ({ id: `v${i}`, salon_id: SALON, name, duration_min, price_cents, active: true, sort: i }));
 const hours = [1, 2, 3, 4, 5].flatMap((w) => [{ weekday: w, opens: "09:00:00", closes: "13:00:00" }, { weekday: w, opens: "14:00:00", closes: "19:00:00" }]).concat([{ weekday: 6, opens: "09:00:00", closes: "15:00:00" }]);
 const cover = process.env.COVER === "1";
